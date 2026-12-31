@@ -1,22 +1,72 @@
-# Bennett University My Camu & Discord Notification Guide
+# Bennett University My Camu & Mess Discord Bot 🎓🍽️
 
-To connect My Camu to Discord with automated reminders, here is how we will set it up step by step:
-
-## Step 1: Create a Discord Webhook
-1. Open your Discord server (or create a private server just for yourself).
-2. Go to **Server Settings** > **Integrations** > **Webhooks**.
-3. Click **New Webhook**, name it something like "Camu Bot", select the channel where you want your notifications to appear, and copy the **Webhook URL**.
-
-## Step 2: Accessing My Camu Data
-My Camu (the student portal used by Bennett University) is typically hosted at a specific subdomain or app portal (e.g., `bennett.camu.in` or via their mobile app backend). 
-Because My Camu requires authentication (username/password or OTP), we have two ways to fetch your class and mess details:
-- **Option A (Browser Automation / Selenium/Playwright):** A script logs into My Camu using your credentials, navigates to your Timetable and Mess Menu pages, extracts the text for the day, and closes.
-- **Option B (API Token / Session Cookie):** If you inspect network requests in your browser while logged into My Camu, we can grab your session cookies or API bearer token so the script can instantly pull your timetable and menu as JSON without launching a full browser.
-
-## Step 3: Automation & Reminders
-Once we have the data-fetching script working, we can set up a background cron job or a scheduled script that runs:
-- **Every morning:** Sends today's full schedule and mess menu to your Discord channel (which pushes a notification to your phone via the Discord app).
-- **10 minutes before class:** Checks your timetable and sends a push reminder: *"You have [Class Name] in [Room/Building] in 10 minutes!"*
+An automated notification pipeline built for Bennett University students to fetch daily class timetables and hostel mess menus from **My Camu** and push clean morning digests & reminders directly to **Discord** (and your phone via the Discord mobile app).
 
 ---
-*To continue, let me know if you'd like to check your browser network requests for My Camu's API endpoints, or if we should write a Playwright login script first!*
+
+## ✨ Features
+- **🌙 Midnight Digest & Daily Drop:** Automatically runs every night at 12:05 AM to fetch the next day's class schedule and mess menu.
+- **🛡️ Anti-Bot & Session Persistence:** Uses Playwright with a persistent browser session profile to bypass portal login walls safely without requiring credentials to be hardcoded.
+- **📱 Phone Push Notifications:** Routes all digests straight to a Discord Webhook, which triggers native push alerts on your phone.
+- **🔄 Fallback Cache Storage:** Automatically caches daily data locally (`today.json`) to prevent silent failures if offline or if the portal is temporarily unreachable.
+
+---
+
+## 📂 Project Structure (What Every File Does)
+
+| File | Description |
+| :--- | :--- |
+| `auto_scraper.py` | Headless browser automation script that logs into My Camu using your saved session, scrapes your classes & mess menu, and triggers the Discord notification. |
+| `midnight_runner.py` | Orchestrator script for the 12:05 AM drop. Compiles the daily dataset and formats the Discord rich embed message. |
+| `pipeline_store.py` | Manages local JSON data storage (`today.json`), ensuring robust fallback data if offline. |
+| `pipeline_notify.py` | Handles formatting and sending alerts to your Discord webhook channel. |
+| `login_setup.py` | Interactive helper script run **once** to log into My Camu manually and save your authentication session cookies. |
+| `run_auto_scraper.bat` | Batch execution wrapper used by Windows Task Scheduler to run the automated scraper silently. |
+| `PROJECT.md` | Detailed system specifications and architecture notes. |
+| `README.md` | You are reading it! Full setup and installation guide. |
+
+---
+
+## ⚙️ How It Was Built & Method
+This pipeline was engineered using **Python**, **Playwright (Chromium)** for browser automation and session handling, **Requests** for Discord webhook integration, and **Windows Task Scheduler** for time-based automation. 
+
+To bypass strict client-side portal restrictions (such as DevTools restrictions and SSO login walls), the bot leverages **persistent browser user profiles**. This stores your authenticated session cookies locally after a single manual login, allowing future headless runs to seamlessly access your student portal without re-authentication or breaking security policies.
+
+---
+
+## 🚀 Setup & Installation Guide
+
+### Prerequisites
+- Python 3.10+ installed on Windows.
+- A Discord server and a Webhook URL (`Server Settings > Integrations > Webhooks`).
+
+### Step 1: Clone the Repository
+```bash
+git clone https://github.com/idliwaffle/bennett-camu-discord-bot.git
+cd bennett-camu-discord-bot
+```
+
+### Step 2: Install Dependencies
+```bash
+pip install playwright requests
+playwright install chromium
+```
+
+### Step 3: Configure Your Discord Webhook
+Open `pipeline_notify.py` and `auto_scraper.py`, and replace `YOUR_DISCORD_WEBHOOK_URL_HERE` with your actual Discord Webhook URL.
+
+### Step 4: Save Your Login Session (One-Time Setup)
+Run the login helper to securely cache your My Camu session:
+```bash
+python login_setup.py
+```
+*A browser window will open. Log into your My Camu student profile manually. Once loaded, your session is saved locally.*
+
+### Step 5: Automate via Windows Task Scheduler
+1. Open **Task Scheduler** (`taskschd.msc`).
+2. Click **Create Basic Task...** on the right.
+3. Name it `BennettCamuAutoDrop`, choose **Daily**, and set the time to **12:05:00 AM**.
+4. Choose **Start a program**, and point it to:
+   - **Program/script:** `C:\Users\your_username\bennett-camu-discord-bot\run_auto_scraper.bat`
+   - **Start in:** `C:\Users\your_username\bennett-camu-discord-bot`
+5. Finish the wizard! *(Tip: Check "Wake the computer to run this task" under task properties if your PC sleeps at night).*
