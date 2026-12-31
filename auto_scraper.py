@@ -5,7 +5,7 @@ from datetime import datetime, timezone
 from playwright.sync_api import sync_playwright
 import requests
 
-WEBHOOK_URL = "https://discord.com/api/webhooks/1587882519431225377/d_PGhcnJzxKfstN7TzQiKdDlmXsZq1iZ8pDXRUfCD2SA3c7zpjBbN1spAPk6v1SNmcpo"
+WEBHOOK_URL = "YOUR_DISCORD_WEBHOOK_URL_HERE"
 DATA_DIR = os.path.expanduser("~/.bennett_camu_data")
 TODAY_FILE = os.path.join(DATA_DIR, "today.json")
 
